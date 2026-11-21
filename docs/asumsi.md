@@ -18,12 +18,29 @@ Format tiap entri:
 
 Salin setiap pertanyaan ambigu (nomor 1 sampai 7) ke sini dan jawab. Contoh:
 
-## A-01: batas waktu bentrok
+## A-01: batas waktu bentrok (minggu 7)
 - Pertanyaan: 09:00-11:00 dan 11:00-13:00 pada aset yang sama bentrok atau tidak?
-- Keputusan: (isi)
-- Alasan: (isi)
-- Dampak ke kode: (isi)
-- Tes yang membuktikan: (isi)
+- Keputusan: tidak bentrok. Rentang waktu diperlakukan setengah terbuka `[mulai, selesai)`: waktu selesai tidak ikut
+  dihitung sebagai waktu terpakai. Dua rentang bentrok hanya jika `baru.mulai < ada.selesai` dan `ada.mulai < baru.selesai`.
+- Alasan: dalam praktik peminjaman ruang, kelas yang selesai pukul 11:00 dan kelas berikutnya yang mulai pukul 11:00
+  memang berurutan. Jika dianggap bentrok, aset tidak pernah bisa dipakai beruntun tanpa jeda buatan. Aturan bisnis
+  nomor 4 juga hanya menyebut "jelas tumpang tindih". Rumus ini simetris, sehingga hasilnya sama
+  meski dua peminjaman ditukar posisinya.
+- Dampak ke kode: `JadwalPeminjaman.bentrok(...)`.
+- Tes yang membuktikan: `BatasBentrokTest.selesaiSamaDenganMulaiTidakBentrok`,
+  `BatasBentrokTest.mulaiSamaDenganSelesaiYangLainTidakBentrok`, `BatasBentrokTest.tumpangTindihSatuMenitBentrok`.
+
+## A-07: peminjaman DITOLAK atau DIBATALKAN pada jadwal (minggu 7, sebagian)
+- Pertanyaan: apakah peminjaman berstatus DITOLAK atau DIBATALKAN masih menempati jadwal? (Bagian kedua pertanyaan,
+  yaitu apakah DIAJUKAN dihitung dalam kuota laptop, belum diputuskan: dibahas di minggu 9.)
+- Keputusan: tidak menempati jadwal. `bentrok` mengabaikan peminjaman berstatus DITOLAK dan DIBATALKAN. Status lain
+  (DIAJUKAN, DISETUJUI, DIPINJAM, TERLAMBAT, DIKEMBALIKAN) tetap dihitung.
+- Alasan: peminjaman yang ditolak atau dibatalkan tidak pernah terjadi, sehingga slot waktunya seharusnya bisa dipakai
+  orang lain. Jika tetap memblokir, satu pembatalan akan mengunci aset tanpa alasan.
+- Dampak ke kode: `JadwalPeminjaman.bentrok(...)` dan metode privat `menempatiJadwal(...)`.
+- Tes yang membuktikan: `BatasBentrokTest.peminjamanDitolakTidakMenempatiJadwal`,
+  `BatasBentrokTest.peminjamanDibatalkanTidakMenempatiJadwal`,
+  `BatasBentrokTest.peminjamanDisetujuiTetapMenempatiJadwal`.
 
 ## Asumsi lain
 
@@ -48,3 +65,15 @@ Tambahkan di sini keputusan lain yang Anda ambil: rumus denda progresif, perubah
   dan pada hari ke-30 lebih mahal dari flat.
 - Dampak ke kode: `DendaProgresif.hitung(...)`.
 - Tes yang membuktikan: `Minggu05AbstraksiTest.dendaProgresifMemenuhiSyaratMinimal`.
+
+## A-04: struktur data dan urutan jadwal (minggu 7)
+- Pertanyaan: struktur data apa yang dipakai `JadwalPeminjaman`, dan bagaimana urutan jika waktu mulai sama?
+- Keputusan: data tetap disimpan dalam satu `List<Peminjaman>`. `perAset()` dihitung dari list itu saat dipanggil
+  (`groupingBy` ke `LinkedHashMap`), bukan disimpan sebagai `Map` terpisah. Urutan: waktu mulai, lalu waktu selesai,
+  lalu id.
+- Alasan: satu sumber data berarti `tambah`, `hapus`, dan `bentrok` tidak perlu menjaga dua struktur tetap sinkron.
+  Pada skala tugas ini (jadwal di memori, jumlah kecil), menelusuri list sudah cukup. `Map` akan layak dipertimbangkan
+  jika jadwal sangat besar dan `bentrok` sering dipanggil. Tie-break dengan selesai dan id membuat urutan selalu sama
+  untuk data yang sama.
+- Dampak ke kode: `JadwalPeminjaman.semuaUrutMulai()`, `JadwalPeminjaman.perAset()`, konstanta `URUT_MULAI`.
+- Tes yang membuktikan: `BatasBentrokTest.urutanMulaiSamaDiurutkanMenurutSelesaiLaluId`.
