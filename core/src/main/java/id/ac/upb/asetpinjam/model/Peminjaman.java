@@ -1,12 +1,34 @@
 package id.ac.upb.asetpinjam.model;
 
+import id.ac.upb.asetpinjam.exception.StatusTidakSahException;
 import java.time.LocalDateTime;
+import java.util.EnumMap;
+import java.util.EnumSet;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * Satu pengajuan peminjaman aset oleh seorang peminjam pada rentang waktu tertentu.
  * Konstruktor dan getter DISEDIAKAN dosen. Anda mengerjakan ubahStatus (minggu 9).
  */
 public class Peminjaman {
+
+    /** Perpindahan status yang sah (docs/aturan-bisnis.md, aturan pasti nomor 6). Status akhir tidak punya tujuan. */
+    private static final Map<StatusPeminjaman, Set<StatusPeminjaman>> PERPINDAHAN_SAH =
+            new EnumMap<>(StatusPeminjaman.class);
+
+    static {
+        PERPINDAHAN_SAH.put(StatusPeminjaman.DIAJUKAN,
+                EnumSet.of(StatusPeminjaman.DISETUJUI, StatusPeminjaman.DITOLAK));
+        PERPINDAHAN_SAH.put(StatusPeminjaman.DISETUJUI,
+                EnumSet.of(StatusPeminjaman.DIPINJAM, StatusPeminjaman.DIBATALKAN));
+        PERPINDAHAN_SAH.put(StatusPeminjaman.DIPINJAM,
+                EnumSet.of(StatusPeminjaman.DIKEMBALIKAN, StatusPeminjaman.TERLAMBAT));
+        PERPINDAHAN_SAH.put(StatusPeminjaman.TERLAMBAT, EnumSet.of(StatusPeminjaman.DIKEMBALIKAN));
+        PERPINDAHAN_SAH.put(StatusPeminjaman.DITOLAK, EnumSet.noneOf(StatusPeminjaman.class));
+        PERPINDAHAN_SAH.put(StatusPeminjaman.DIBATALKAN, EnumSet.noneOf(StatusPeminjaman.class));
+        PERPINDAHAN_SAH.put(StatusPeminjaman.DIKEMBALIKAN, EnumSet.noneOf(StatusPeminjaman.class));
+    }
 
     private final String id;
     private final Peminjam peminjam;
@@ -59,10 +81,14 @@ public class Peminjaman {
     }
 
     /**
-     * TODO minggu 9: pindahkan ke status baru hanya jika perpindahan sah menurut
-     * docs/aturan-bisnis.md. Jika tidak sah, lempar StatusTidakSahException (dengan pesan jelas).
+     * Minggu 9: pindah ke status baru hanya jika perpindahan sah menurut docs/aturan-bisnis.md.
+     * Jika tidak sah, lempar {@link StatusTidakSahException} dan status TIDAK berubah
+     * (pemeriksaan dilakukan sebelum status diubah).
      */
     public void ubahStatus(StatusPeminjaman baru) {
-        throw new UnsupportedOperationException("TODO minggu 9: Peminjaman.ubahStatus");
+        if (baru == null || !PERPINDAHAN_SAH.get(status).contains(baru)) {
+            throw new StatusTidakSahException(status, baru);
+        }
+        this.status = baru;
     }
 }

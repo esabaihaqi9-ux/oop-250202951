@@ -77,3 +77,27 @@ Tambahkan di sini keputusan lain yang Anda ambil: rumus denda progresif, perubah
   untuk data yang sama.
 - Dampak ke kode: `JadwalPeminjaman.semuaUrutMulai()`, `JadwalPeminjaman.perAset()`, konstanta `URUT_MULAI`.
 - Tes yang membuktikan: `BatasBentrokTest.urutanMulaiSamaDiurutkanMenurutSelesaiLaluId`.
+
+## A-07 (lanjutan): DIAJUKAN dan kuota laptop (minggu 9)
+- Pertanyaan: apakah peminjaman berstatus DIAJUKAN dihitung dalam kuota laptop?
+- Keputusan: tidak. Kuota hanya menghitung laptop berstatus DISETUJUI atau DIPINJAM milik peminjam yang sama,
+  sesuai aturan pasti minggu 9. Status DIAJUKAN, DITOLAK, DIBATALKAN, TERLAMBAT, dan DIKEMBALIKAN tidak dihitung.
+- Alasan: pengajuan belum tentu disetujui. Jika DIAJUKAN dihitung, peminjam yang mengajukan banyak laptop sekaligus
+  akan terkunci sebelum ada keputusan petugas. Laptop yang sudah DIKEMBALIKAN harus melepaskan kuota agar bisa
+  dipinjam lagi.
+- Dampak ke kode: `JadwalPeminjaman.ajukan(...)` dan metode privat `laptopAktif(...)`.
+- Tes yang membuktikan: `KeputusanMinggu09Test.laptopBerstatusDiajukanTidakDihitungDalamKuota`,
+  `KeputusanMinggu09Test.laptopBerstatusDipinjamDihitungDalamKuota`,
+  `KeputusanMinggu09Test.laptopYangSudahDikembalikanMelepasKuota`,
+  `KeputusanMinggu09Test.slotPeminjamanDitolakBisaDiajukanLagi`.
+
+## A-08: pesan exception dan urutan pemeriksaan `ajukan` (minggu 9)
+- Pertanyaan: bagaimana pesan exception disusun, dan mana yang diperiksa lebih dulu, bentrok atau kuota?
+- Keputusan: pesan memuat data yang dibutuhkan pemanggil (kode aset; id peminjam dan kuota; status asal dan
+  tujuan), dan nilai itu juga tersedia lewat getter. `ajukan` memeriksa bentrok dulu, baru kuota. Semua pemeriksaan
+  selesai sebelum `daftar.add`, sehingga jadwal tidak berubah jika gagal. `ubahStatus` juga memeriksa dulu sebelum
+  mengubah `status`.
+- Alasan: kegagalan harus atomik (objek tetap konsisten). Bentrok bersifat milik aset, kuota milik peminjam;
+  bentrok diperiksa lebih dulu karena tidak bergantung pada riwayat peminjam.
+- Dampak ke kode: tiga kelas exception, `Peminjaman.ubahStatus`, `JadwalPeminjaman.ajukan`.
+- Tes yang membuktikan: `Minggu09ExceptionTest` (tes dosen) dan `KeputusanMinggu09Test.diajukanTidakBolehLangsungDibatalkan`.

@@ -1,5 +1,8 @@
 package id.ac.upb.asetpinjam.jadwal;
 
+import id.ac.upb.asetpinjam.exception.KuotaHabisException;
+import id.ac.upb.asetpinjam.exception.PeminjamanBentrokException;
+import id.ac.upb.asetpinjam.model.Laptop;
 import id.ac.upb.asetpinjam.model.Peminjaman;
 import id.ac.upb.asetpinjam.model.StatusPeminjaman;
 import java.util.ArrayList;
@@ -92,11 +95,30 @@ public class JadwalPeminjaman {
     }
 
     /**
-     * TODO minggu 9: periksa lalu tambahkan.
-     * Bentrok: PeminjamanBentrokException. Peminjam sudah memegang {@link #kuotaLaptop()} laptop yang
-     * aktif (status DISETUJUI atau DIPINJAM) dan mengajukan laptop lagi: KuotaHabisException.
+     * Minggu 9: periksa lalu tambahkan. Urutan pemeriksaan: bentrok dulu, lalu kuota laptop.
+     * Bila ada pemeriksaan yang gagal, exception dilempar SEBELUM {@code daftar.add}, sehingga
+     * jadwal tidak berubah.
+     *
+     * @throws PeminjamanBentrokException jika bentrok dengan peminjaman lain pada aset yang sama
+     * @throws KuotaHabisException jika laptop dan peminjam sudah memegang {@link #kuotaLaptop()} laptop aktif
      */
     public void ajukan(Peminjaman baru) {
-        throw new UnsupportedOperationException("TODO minggu 9: ajukan");
+        if (bentrok(baru)) {
+            throw new PeminjamanBentrokException(baru.getAset().getKode());
+        }
+        if (baru.getAset() instanceof Laptop && laptopAktif(baru) >= kuotaLaptop) {
+            throw new KuotaHabisException(baru.getPeminjam().id(), kuotaLaptop);
+        }
+        daftar.add(baru);
+    }
+
+    /** Jumlah laptop aktif (DISETUJUI atau DIPINJAM) milik peminjam yang sama dengan {@code baru}. */
+    private long laptopAktif(Peminjaman baru) {
+        return daftar.stream()
+                .filter(p -> p.getPeminjam().id().equals(baru.getPeminjam().id()))
+                .filter(p -> p.getAset() instanceof Laptop)
+                .filter(p -> p.getStatus() == StatusPeminjaman.DISETUJUI
+                        || p.getStatus() == StatusPeminjaman.DIPINJAM)
+                .count();
     }
 }
