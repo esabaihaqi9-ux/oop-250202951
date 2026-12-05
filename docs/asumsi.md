@@ -101,3 +101,15 @@ Tambahkan di sini keputusan lain yang Anda ambil: rumus denda progresif, perubah
   bentrok diperiksa lebih dulu karena tidak bergantung pada riwayat peminjam.
 - Dampak ke kode: tiga kelas exception, `Peminjaman.ubahStatus`, `JadwalPeminjaman.ajukan`.
 - Tes yang membuktikan: `Minggu09ExceptionTest` (tes dosen) dan `KeputusanMinggu09Test.diajukanTidakBolehLangsungDibatalkan`.
+
+## A-09: masukan `AsetFactory.buat` dibaca apa adanya (minggu 10)
+- Pertanyaan: apakah atribut berupa teks (kapasitas, tingkat risiko) dinormalisasi, misalnya di-trim atau huruf kecil diterima ("tinggi")?
+- Keputusan: tidak. Kapasitas harus berupa bilangan bulat persis (`Integer.parseInt`), jadi " 80", "8.5", dan "" ditolak. Tingkat risiko
+  harus sama persis dengan nama enum `TingkatRisiko` (huruf besar), jadi "tinggi" ditolak. Semua kegagalan menjadi `IllegalArgumentException`.
+- Alasan: konsisten dengan A-02 (nilai tidak diubah diam-diam di dalam model). Masukan yang salah format lebih baik ditolak
+  jelas daripada ditebak. Normalisasi lebih tepat dilakukan di lapisan input (formulir atau API).
+- Dampak ke kode: `AsetFactory.buat(...)` beserta metode privat `ubahKeInt` dan `ubahKeRisiko`. Validasi lain (kode/nama kosong,
+  kapasitas nol atau negatif, spesifikasi kosong) tetap milik konstruktor `Ruang`, `Laptop`, dan `AlatLab`.
+- Tes yang membuktikan: `Minggu10PolaTest.factoryMenolakKapasitasYangBukanAngkaPositif`,
+  `Minggu10PolaTest.factoryMenolakTingkatRisikoYangBukanNamaEnumPersis`,
+  `Minggu10PolaTest.factoryTetapMeneruskanValidasiKodeKosongDariKonstruktorAset`.
